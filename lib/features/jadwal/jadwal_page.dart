@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import '../../core/data.dart';
+import '../../core/tema.dart';
+import '../dadu_mpasi/dadu_engine.dart' show resepList;
+import '../dashboard/beranda_page.dart' show f, kotak, ikon;
+
+const _hari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+class JadwalPage extends StatefulWidget {
+  const JadwalPage({super.key});
+
+  @override
+  State<JadwalPage> createState() => _JadwalPageState();
+}
+
+class _JadwalPageState extends State<JadwalPage> {
+  DateTime _pilih = DateUtils.dateOnly(DateTime.now());
+  Jadwal? _buka;
+
+  Future<void> _tambah() async {
+    final tanggal = _pilih;
+    var kat = '', menu = '', jam = '08.00', resep = '';
+    Widget isian(String hint, ValueChanged<String> ubah, [String awal = '']) => Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: TextFormField(
+              initialValue: awal,
+              onChanged: ubah,
+              decoration: InputDecoration(
+                  hintText: hint, filled: true, fillColor: latar, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
+        );
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        scrollable: true,
+        title: Text('Tambah Menu Manual\n${tgl(tanggal)}', style: f(16, FontWeight.w800)),
+        content: Column(children: [
+          isian('Kategori (misal: MPASI Pagi)', (v) => kat = v),
+          isian('Nama Menu', (v) => menu = v),
+          isian('Jam (08.00)', (v) => jam = v, jam),
+          isian('Cara Pembuatan / Resep', (v) => resep = v),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    if (ok != true || menu.trim().isEmpty) return;
+    data.ubah(() => data.jadwal
+        .add(Jadwal(tanggal, jam, menu.trim(), kat: kat.trim().isEmpty ? 'MPASI' : kat.trim(), resep: resep)));
+  }
+
+  Widget _agenda(Jadwal j) {
+    final catatan = j.resep.isNotEmpty
+        ? j.resep
+        : resepList.where((r) => r.nama == j.menu).firstOrNull?.cara ?? '-';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: kotak(Colors.white),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          ikon(j.kat == 'Vitamin' ? Icons.water_drop_outlined : Icons.restaurant, j.selesai ? hijau : mawar,
+              j.selesai ? hijauMuda : mawarMuda),
+          const SizedBox(width: 12),
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _buka = _buka == j ? null : j),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${j.jam}  ${j.kat}',
+                    style: f(12.5, FontWeight.w800)
+                        .copyWith(decoration: j.selesai ? TextDecoration.lineThrough : null)),
+                Text(j.menu, style: f(12, FontWeight.w500, abu)),
+              ]),
+            ),
+          ),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: Icon(j.selesai ? Icons.check_circle : Icons.circle_outlined, color: j.selesai ? hijau : abu),
+              onPressed: () => data.ubah(() => j.selesai = !j.selesai)),
+          IconButton(
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.delete_outline, size: 18, color: abu),
+              onPressed: () => data.ubah(() => data.jadwal.remove(j))),
+        ]),
+        if (_buka == j)
+          Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text('Resep / Catatan: $catatan', style: f(12, FontWeight.w500, abu))),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final agenda = data.pada(_pilih);
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 16), children: [
+      Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Jadwal & Agenda', style: f(22, FontWeight.w800)),
+            Text('Jangan lewatkan momen pentingnya', style: f(13, FontWeight.w500, abu)),
+          ]),
+        ),
+        FilledButton.icon(onPressed: _tambah, icon: const Icon(Icons.add, size: 16), label: const Text('Tambah')),
+      ]),
+      const SizedBox(height: 20),
+      Row(children: [
+        for (final d in [for (var i = -1; i < 5; i++) DateTime(now.year, now.month, now.day + i)])
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() => _pilih = d),
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: kotak(_pilih == d ? mawar : Colors.white, _pilih == d ? mawar : garis, 16),
+                child: Column(children: [
+                  Text(_hari[d.weekday - 1], style: f(10.5, FontWeight.w600, _pilih == d ? Colors.white : abu)),
+                  Text('${d.day}', style: f(15, FontWeight.w800, _pilih == d ? Colors.white : tinta)),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(
+            child: Text('${DateUtils.isSameDay(_pilih, now) ? 'Hari Ini' : 'Agenda'}, ${tgl(_pilih)}',
+                style: f(15, FontWeight.w800))),
+        Text('${agenda.length} Agenda', style: f(11.5, FontWeight.w600, hijau)),
+      ]),
+      const SizedBox(height: 12),
+      for (final j in agenda) _agenda(j),
+      if (agenda.isEmpty)
+        Text('Belum ada agenda. Tekan + Tambah atau simpan dari Dadu MPASI.', textAlign: TextAlign.center, style: f(13)),
+    ]);
+  }
+}
