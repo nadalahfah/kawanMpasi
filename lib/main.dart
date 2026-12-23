@@ -5,8 +5,13 @@ import 'features/anak/profil_page.dart';
 import 'features/dadu_mpasi/dadu_page.dart';
 import 'features/dashboard/beranda_page.dart';
 import 'features/jadwal/jadwal_page.dart';
-
-void main() => runApp(const MyApp());
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'core/supabase_config.dart';
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  runApp(const MyApp());
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
