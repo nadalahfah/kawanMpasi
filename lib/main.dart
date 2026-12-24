@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/data.dart';
+import 'core/supabase_config.dart';
+import 'features/auth/login_page.dart';
 import 'core/tema.dart';
 import 'features/anak/profil_page.dart';
 import 'features/dadu_mpasi/dadu_page.dart';
 import 'features/dashboard/beranda_page.dart';
 import 'features/jadwal/jadwal_page.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'core/supabase_config.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
@@ -21,7 +23,8 @@ class MyApp extends StatelessWidget {
         title: 'KawanMPASI',
         debugShowCheckedModeBanner: false,
         theme: tema,
-        home: const Utama(),
+        scaffoldMessengerKey: pesanKey,
+        home: const Gerbang(),
       );
 }
 

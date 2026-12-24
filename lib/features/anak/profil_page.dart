@@ -196,6 +196,14 @@ class _ProfilPageState extends State<ProfilPage> {
           _lahir = data.lahir;
         }),
       ),
+      TextButton.icon(
+        icon: const Icon(Icons.logout, size: 16),
+        label: const Text('Logout'),
+        onPressed: () async {
+          await db.auth.signOut();
+          data.kosongkan();
+        },
+      ),
     ]);
   }
 }
