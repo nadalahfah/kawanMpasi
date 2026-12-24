@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/data.dart';
 import '../../core/tema.dart';
 
@@ -7,18 +8,18 @@ TextStyle f(double s, [FontWeight w = FontWeight.w500, Color c = tinta]) =>
     TextStyle(fontSize: s, fontWeight: w, color: c, height: 1.35);
 
 BoxDecoration kotak(Color warna, [Color tepi = garis, double r = 24]) => BoxDecoration(
-      color: warna,
-      borderRadius: BorderRadius.circular(r),
-      border: Border.all(color: tepi),
-      boxShadow: const [BoxShadow(color: Color(0x0D2B2426), blurRadius: 16, offset: Offset(0, 4))],
-    );
+  color: warna,
+  borderRadius: BorderRadius.circular(r),
+  border: Border.all(color: tepi),
+  boxShadow: const [BoxShadow(color: Color(0x0D2B2426), blurRadius: 16, offset: Offset(0, 4))],
+);
 
 Widget ikon(IconData i, Color warna, Color latarIkon) => Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(color: latarIkon, borderRadius: BorderRadius.circular(12)),
-      child: Icon(i, size: 16, color: warna),
-    );
+  width: 32,
+  height: 32,
+  decoration: BoxDecoration(color: latarIkon, borderRadius: BorderRadius.circular(12)),
+  child: Icon(i, size: 16, color: warna),
+);
 
 class BerandaPage extends StatelessWidget {
   final ValueChanged<int> buka;
@@ -52,29 +53,29 @@ class BerandaPage extends StatelessWidget {
   }
 
   Widget _mini(IconData i, String judulKartu, Jadwal? j, Color warna, Color muda) => Expanded(
-        child: GestureDetector(
-          onTap: () => buka(3),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: kotak(muda, warna.withValues(alpha: .3)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                ikon(i, warna, Colors.white),
-                const SizedBox(width: 8),
-                Expanded(child: Text(judulKartu, style: f(12, FontWeight.w700))),
-              ]),
-              const SizedBox(height: 10),
-              Text(j?.menu ?? 'Belum ada', maxLines: 1, overflow: TextOverflow.ellipsis, style: f(13, FontWeight.w700)),
-              const SizedBox(height: 4),
-              Row(children: [
-                Icon(Icons.schedule, size: 12, color: warna),
-                const SizedBox(width: 4),
-                Text(j == null ? '-' : '${j.jam} WIB', style: f(11, FontWeight.w600, warna)),
-              ]),
-            ]),
-          ),
-        ),
-      );
+    child: GestureDetector(
+      onTap: () => buka(3),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: kotak(muda, warna.withValues(alpha: .3)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            ikon(i, warna, Colors.white),
+            const SizedBox(width: 8),
+            Expanded(child: Text(judulKartu, style: f(12, FontWeight.w700))),
+          ]),
+          const SizedBox(height: 10),
+          Text(j?.menu ?? 'Belum ada', maxLines: 1, overflow: TextOverflow.ellipsis, style: f(13, FontWeight.w700)),
+          const SizedBox(height: 4),
+          Row(children: [
+            Icon(Icons.schedule, size: 12, color: warna),
+            const SizedBox(width: 4),
+            Text(j == null ? '-' : '${j.jam} WIB', style: f(11, FontWeight.w600, warna)),
+          ]),
+        ]),
+      ),
+    ),
+  );
 
   Widget _grafik(int jenis, String judulGrafik, IconData i, Color warna, Color muda) {
     final r = data.riwayat(jenis);
@@ -107,29 +108,114 @@ class BerandaPage extends StatelessWidget {
   }
 
   void _notif(BuildContext context) => showDialog(
-        context: context,
-        builder: (_) => SimpleDialog(
-          title: Text('Notifikasi', style: f(16, FontWeight.w800)),
-          children: [
-            for (final j in data.pada(DateTime.now()))
-              ListTile(title: Text(j.menu, style: f(13, FontWeight.w700)), subtitle: Text('${j.jam} WIB', style: f(12))),
-          ],
+    context: context,
+    builder: (_) => SimpleDialog(
+      title: Text('Notifikasi', style: f(16, FontWeight.w800)),
+      children: [
+        for (final j in data.pada(DateTime.now()))
+          ListTile(title: Text(j.menu, style: f(13, FontWeight.w700)), subtitle: Text('${j.jam} WIB', style: f(12))),
+      ],
+    ),
+  );
+
+  Future<void> _konfirmasiKeluar(BuildContext context, String emailAkun) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Keluar dari akun?', style: f(16, FontWeight.w800)),
+        content: Text(
+          emailAkun.isNotEmpty
+              ? 'Kamu akan keluar dari akun $emailAkun di perangkat ini.'
+              : 'Kamu akan keluar dari akun ini.',
+          style: f(13, FontWeight.w500, abu),
         ),
-      );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('Batal', style: f(13, FontWeight.w700, abu)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: mawar,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+
+    if (yakin != true || !context.mounted) return;
+
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } on AuthException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Gagal keluar: ${error.message}'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Theme.of(context).colorScheme.error,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: const Text('Gagal keluar. Coba lagi ya.'),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: Theme.of(context).colorScheme.error,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    final rawNama = user?.userMetadata?['nama'];
+    final namaAkun = (rawNama is String && rawNama.trim().isNotEmpty) ? rawNama.trim() : 'Ayah/Bunda';
+    final emailAkun = user?.email ?? '';
+
     final hari = data.pada(DateTime.now());
     final mpasi = hari.where((j) => !j.menu.startsWith('Vitamin')).firstOrNull;
     final vitamin = hari.where((j) => j.menu.startsWith('Vitamin')).firstOrNull;
+
     return ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 16), children: [
       Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Halo, Ayah/Bunda!', style: f(22, FontWeight.w800)),
+            Text('Halo, $namaAkun!', maxLines: 1, overflow: TextOverflow.ellipsis, style: f(22, FontWeight.w800)),
             Text('Semangat hari ini untuk ${data.nama} ♡', style: f(13, FontWeight.w500, abu)),
+            if (emailAkun.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Row(children: [
+                const Icon(Icons.verified_user_outlined, size: 13, color: hijau),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    emailAkun,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: f(11.5, FontWeight.w600, hijau),
+                  ),
+                ),
+              ]),
+            ],
           ]),
         ),
+        const SizedBox(width: 10),
         GestureDetector(
           onTap: () => _notif(context),
           child: Badge(
@@ -140,6 +226,19 @@ class BerandaPage extends StatelessWidget {
               height: 44,
               decoration: kotak(Colors.white, garis, 16),
               child: const Icon(Icons.notifications_none, size: 20),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Tooltip(
+          message: 'Keluar akun',
+          child: GestureDetector(
+            onTap: () => _konfirmasiKeluar(context, emailAkun),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: kotak(Colors.white, garis, 16),
+              child: const Icon(Icons.logout_rounded, size: 20, color: mawar),
             ),
           ),
         ),

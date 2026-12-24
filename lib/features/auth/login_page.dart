@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'register_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tema.dart';
+import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback? onDaftarTap;
@@ -17,6 +18,7 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _sandiController = TextEditingController();
   bool _sembunyikanSandi = true;
+  bool _memuat = false;
 
   @override
   void dispose() {
@@ -48,14 +50,16 @@ class _LoginPageState extends State<LoginPage> {
     return null;
   }
 
-  void _tampilkanPesan(String pesan) {
+  void _tampilkanPesan(String pesan, {bool isError = false}) {
+    final warnaLatar =
+    isError ? Theme.of(context).colorScheme.error : hijauTua;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(pesan),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: hijauTua,
+          backgroundColor: warnaLatar,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -63,10 +67,48 @@ class _LoginPageState extends State<LoginPage> {
       );
   }
 
-  void _masuk() {
+  String _pesanErrorAuth(AuthException error) {
+    return switch (error.code) {
+      'invalid_credentials' =>
+      'Email atau kata sandi belum cocok. Cek lagi ya.',
+      'email_not_confirmed' =>
+      'Email belum dikonfirmasi. Cek kotak masuk email kamu dulu ya.',
+      _ => error.message,
+    };
+  }
+
+  Future<void> _masuk() async {
+    if (_memuat) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    _tampilkanPesan('Form sudah valid! Sambungan login Supabase menyusul.');
+
+    setState(() => _memuat = true);
+
+    try {
+      final res = await Supabase.instance.client.auth.signInWithPassword(
+        email: _emailController.text.trim(),
+        password: _sandiController.text,
+      );
+
+      if (!mounted) return;
+
+      if (res.session != null) {
+        _tampilkanPesan('Berhasil masuk! Selamat datang kembali, Ayah/Bunda.');
+      }
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      _tampilkanPesan(_pesanErrorAuth(error), isError: true);
+    } catch (_) {
+      if (!mounted) return;
+      _tampilkanPesan(
+        'Gagal terhubung ke server. Cek koneksi internet kamu ya.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _memuat = false);
+      }
+    }
   }
 
   void _bukaDaftar() {
@@ -279,13 +321,23 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             const SizedBox(height: 16),
                             FilledButton(
-                              onPressed: _masuk,
+                              onPressed: _memuat ? null : _masuk,
                               style: FilledButton.styleFrom(
                                 backgroundColor: hijau,
                                 foregroundColor: Colors.white,
+                                disabledBackgroundColor: hijauMuda,
                                 minimumSize: const Size.fromHeight(52),
                               ),
-                              child: const Text(
+                              child: _memuat
+                                  ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: hijau,
+                                ),
+                              )
+                                  : const Text(
                                 'Masuk',
                                 style: TextStyle(
                                   fontSize: 16,

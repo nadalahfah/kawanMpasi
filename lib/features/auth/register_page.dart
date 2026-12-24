@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/tema.dart';
 
@@ -19,6 +20,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _konfirmasiSandiController = TextEditingController();
   bool _sembunyikanSandi = true;
   bool _sembunyikanKonfirmasi = true;
+  bool _memuat = false;
 
   @override
   void dispose() {
@@ -74,14 +76,16 @@ class _RegisterPageState extends State<RegisterPage> {
     return null;
   }
 
-  void _tampilkanPesan(String pesan) {
+  void _tampilkanPesan(String pesan, {bool isError = false}) {
+    final warnaLatar =
+    isError ? Theme.of(context).colorScheme.error : hijauTua;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(pesan),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: hijauTua,
+          backgroundColor: warnaLatar,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -89,10 +93,59 @@ class _RegisterPageState extends State<RegisterPage> {
       );
   }
 
-  void _daftar() {
+  String _pesanErrorAuth(AuthException error) {
+    return switch (error.code) {
+      'user_already_exists' =>
+      'Email ini sudah terdaftar. Coba masuk saja ya.',
+      'weak_password' =>
+      'Kata sandi ditolak aturan keamanan. Coba pakai kata sandi lain yang lebih kuat.',
+      'email_address_invalid' =>
+      'Alamat email tidak diterima oleh Supabase. Coba pakai email asli ya.',
+      _ => error.message,
+    };
+  }
+
+  Future<void> _daftar() async {
+    if (_memuat) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    _tampilkanPesan('Form daftar sudah valid! Sambungan akun Supabase menyusul.');
+
+    setState(() => _memuat = true);
+
+    try {
+      final res = await Supabase.instance.client.auth.signUp(
+        email: _emailController.text.trim(),
+        password: _sandiController.text,
+        data: {'nama': _namaController.text.trim()},
+      );
+
+      if (!mounted) return;
+
+      if (res.session == null) {
+        _tampilkanPesan(
+          'Akun berhasil dibuat! Cek email kamu untuk konfirmasi sebelum masuk.',
+        );
+      } else {
+        _tampilkanPesan('Akun berhasil dibuat! Silakan masuk sekarang.');
+      }
+
+      if (widget.onMasukTap != null || Navigator.canPop(context)) {
+        _kembaliKeMasuk();
+      }
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      _tampilkanPesan(_pesanErrorAuth(error), isError: true);
+    } catch (_) {
+      if (!mounted) return;
+      _tampilkanPesan(
+        'Gagal terhubung ke server. Cek koneksi internet kamu ya.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _memuat = false);
+      }
+    }
   }
 
   void _kembaliKeMasuk() {
@@ -334,13 +387,23 @@ class _RegisterPageState extends State<RegisterPage> {
                             ),
                             const SizedBox(height: 20),
                             FilledButton(
-                              onPressed: _daftar,
+                              onPressed: _memuat ? null : _daftar,
                               style: FilledButton.styleFrom(
                                 backgroundColor: hijau,
                                 foregroundColor: Colors.white,
+                                disabledBackgroundColor: hijauMuda,
                                 minimumSize: const Size.fromHeight(52),
                               ),
-                              child: const Text(
+                              child: _memuat
+                                  ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: hijau,
+                                ),
+                              )
+                                  : const Text(
                                 'Daftar',
                                 style: TextStyle(
                                   fontSize: 16,

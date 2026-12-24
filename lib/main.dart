@@ -5,11 +5,16 @@ import 'features/anak/profil_page.dart';
 import 'features/dadu_mpasi/dadu_page.dart';
 import 'features/dashboard/beranda_page.dart';
 import 'features/jadwal/jadwal_page.dart';
+import 'dart:async';
+import 'features/auth/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/supabase_config.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  await Supabase.initialize(
+    url: 'https://zptxksmicsieuumtgcyx.supabase.co',
+    publishableKey: 'sb_publishable_3_IN5Xx03w4GzU6k1zCbTQ_9ZIn-e9J',
+  );
   runApp(const MyApp());
 }
 
@@ -21,7 +26,7 @@ class MyApp extends StatelessWidget {
         title: 'KawanMPASI',
         debugShowCheckedModeBanner: false,
         theme: tema,
-        home: const Utama(),
+        home: const AuthGate(),
       );
 }
 
@@ -87,4 +92,40 @@ class _UtamaState extends State<Utama> {
           ),
         ),
       );
+}
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  Session? _session = Supabase.instance.client.auth.currentSession;
+  late final StreamSubscription<AuthState> _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+          (data) {
+        if (!mounted) return;
+        setState(() => _session = data.session);
+      },
+      onError: (error, stackTrace) {
+        // Menghindari crash unhandled exception jika terjadi error jaringan (mis. refresh token offline).
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _session != null ? const Utama() : const LoginPage();
+  }
 }
