@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
+import '../../core/auth_service.dart';
 import '../../core/tema.dart';
 import 'register_page.dart';
 
@@ -85,10 +86,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _memuat = true);
 
     try {
-      final res = await Supabase.instance.client.auth.signInWithPassword(
-        email: _emailController.text.trim(),
-        password: _sandiController.text,
-      );
+      final res = await AuthService.masuk(_emailController.text, _sandiController.text);
 
       if (!mounted) return;
 
