@@ -17,37 +17,72 @@ class _JadwalPageState extends State<JadwalPage> {
   DateTime _pilih = DateUtils.dateOnly(DateTime.now());
   Jadwal? _buka;
 
-  Future<void> _tambah() async {
-    final tanggal = _pilih;
-    var kat = '', menu = '', jam = '08.00', resep = '';
-    Widget isian(String hint, ValueChanged<String> ubah, [String awal = '']) => Padding(
+  /// Form untuk menambah (lama == null) atau mengubah agenda.
+  Future<void> _form([Jadwal? lama]) async {
+    final tanggal = lama?.tanggal ?? _pilih;
+    var kat = lama?.kat ?? '', menu = lama?.menu ?? '', jam = lama?.jam ?? '08.00', resep = lama?.resep ?? '';
+    final kunci = GlobalKey<FormState>();
+    Widget isian(String label, String awal, ValueChanged<String> ubah, {int maks = 60, FormFieldValidator<String>? cek}) =>
+        Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: TextFormField(
               initialValue: awal,
               onChanged: ubah,
+              validator: cek,
+              maxLength: maks,
               decoration: InputDecoration(
-                  hintText: hint, filled: true, fillColor: latar, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
+                  labelText: label,
+                  counterText: '',
+                  errorMaxLines: 2,
+                  filled: true,
+                  fillColor: latar,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)))),
         );
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         scrollable: true,
-        title: Text('Tambah Menu Manual\n${tgl(tanggal)}', style: f(16, FontWeight.w800)),
-        content: Column(children: [
-          isian('Kategori (misal: MPASI Pagi)', (v) => kat = v),
-          isian('Nama Menu', (v) => menu = v),
-          isian('Jam (08.00)', (v) => jam = v, jam),
-          isian('Cara Pembuatan / Resep', (v) => resep = v),
-        ]),
+        title: Text('${lama == null ? 'Tambah' : 'Ubah'} Agenda\n${tgl(tanggal)}', style: f(16, FontWeight.w800)),
+        content: Form(
+          key: kunci,
+          child: Column(children: [
+            isian('Kategori (misal: MPASI Pagi)', kat, (v) => kat = v, maks: 30),
+            isian('Nama Menu', menu, (v) => menu = v,
+                cek: (v) => (v ?? '').trim().length < 2 ? 'Nama menu minimal 2 huruf' : null),
+            isian('Jam (08.00)', jam, (v) => jam = v,
+                maks: 5,
+                cek: (v) => RegExp(r'^([01]?\d|2[0-3])[.:][0-5]\d$').hasMatch((v ?? '').trim())
+                    ? null
+                    : 'Format jam 00.00 sampai 23.59'),
+            isian('Cara Pembuatan / Resep', resep, (v) => resep = v, maks: 500),
+          ]),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Simpan')),
+          FilledButton(
+              onPressed: () {
+                if (kunci.currentState!.validate()) Navigator.pop(c, true);
+              },
+              child: const Text('Simpan')),
         ],
       ),
     );
-    if (ok != true || menu.trim().isEmpty) return;
-    data.ubah(() => data.jadwal
-        .add(Jadwal(tanggal, jam, menu.trim(), kat: kat.trim().isEmpty ? 'MPASI' : kat.trim(), resep: resep)));
+    if (ok != true) return;
+    final kategori = kat.trim().isEmpty ? 'MPASI' : kat.trim();
+    final bagian = jam.trim().split(RegExp(r'[.:]'));
+    final waktu = '${bagian[0].padLeft(2, '0')}.${bagian[1]}';
+    data.ubah(() {
+      if (lama == null) {
+        data.jadwal.add(Jadwal(tanggal, waktu, menu.trim(), kat: kategori, resep: resep.trim()));
+      } else {
+        lama
+          ..jam = waktu
+          ..menu = menu.trim()
+          ..kat = kategori
+          ..resep = resep.trim()
+          ..diubah = true;
+      }
+    });
   }
 
   Widget _agenda(Jadwal j) {
@@ -81,6 +116,11 @@ class _JadwalPageState extends State<JadwalPage> {
               onPressed: () => data.ubah(() => j.selesai = !j.selesai)),
           IconButton(
               visualDensity: VisualDensity.compact,
+              tooltip: 'Ubah',
+              icon: const Icon(Icons.edit_outlined, size: 18, color: abu),
+              onPressed: () => _form(j)),
+          IconButton(
+              visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.delete_outline, size: 18, color: abu),
               onPressed: () => data.ubah(() => data.jadwal.remove(j))),
         ]),
@@ -104,7 +144,7 @@ class _JadwalPageState extends State<JadwalPage> {
             Text('Jangan lewatkan momen pentingnya', style: f(13, FontWeight.w500, abu)),
           ]),
         ),
-        FilledButton.icon(onPressed: _tambah, icon: const Icon(Icons.add, size: 16), label: const Text('Tambah')),
+        FilledButton.icon(onPressed: () => _form(), icon: const Icon(Icons.add, size: 16), label: const Text('Tambah')),
       ]),
       const SizedBox(height: 20),
       Row(children: [
