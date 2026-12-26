@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/data.dart';
+import 'core/notifikasi.dart';
 import 'core/supabase_config.dart';
 import 'features/auth/login_page.dart';
 import 'core/tema.dart';
@@ -14,6 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
   runApp(const MyApp());
+  Notifikasi.mulai();
 }
 
 class MyApp extends StatelessWidget {
@@ -103,6 +105,7 @@ class AuthGate extends StatelessWidget {
           final user = db.auth.currentUser;
           if (user == null) {
             data.kosongkan();
+            Notifikasi.sinkron();
             return const LoginPage();
           }
           return CekAnak(key: ValueKey(user.id));
