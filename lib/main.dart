@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/data.dart';
-import 'core/notifikasi.dart';
-import 'core/supabase_config.dart';
-import 'features/auth/login_page.dart';
 import 'core/tema.dart';
 import 'features/anak/profil_page.dart';
 import 'features/dadu_mpasi/dadu_page.dart';
 import 'features/dashboard/beranda_page.dart';
 import 'features/jadwal/jadwal_page.dart';
-import 'features/onboarding/onboarding_page.dart';
+import 'dart:async';
+import 'features/auth/login_page.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
+  await Supabase.initialize(
+    url: 'https://zptxksmicsieuumtgcyx.supabase.co',
+    publishableKey: 'sb_publishable_3_IN5Xx03w4GzU6k1zCbTQ_9ZIn-e9J',
+  );
   runApp(const MyApp());
-  Notifikasi.mulai();
 }
 
 class MyApp extends StatelessWidget {
@@ -26,7 +26,6 @@ class MyApp extends StatelessWidget {
         title: 'KawanMPASI',
         debugShowCheckedModeBanner: false,
         theme: tema,
-        scaffoldMessengerKey: pesanKey,
         home: const AuthGate(),
       );
 }
@@ -94,21 +93,79 @@ class _UtamaState extends State<Utama> {
         ),
       );
 }
-class AuthGate extends StatelessWidget {
+class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
 
   @override
-  Widget build(BuildContext context) => StreamBuilder(
-        stream: db.auth.onAuthStateChange,
-        // Error jaringan diabaikan, status login dibaca dari currentUser.
-        builder: (_, _) {
-          final user = db.auth.currentUser;
-          if (user == null) {
-            data.kosongkan();
-            Notifikasi.sinkron();
-            return const LoginPage();
-          }
-          return CekAnak(key: ValueKey(user.id));
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  Session? _session = Supabase.instance.client.auth.currentSession;
+  late final StreamSubscription<AuthState> _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+          (data) {
+        if (!mounted) return;
+        setState(() => _session = data.session);
+      },
+      onError: (error, stackTrace) {
+        // Menghindari crash unhandled exception jika terjadi error jaringan (mis. refresh token offline).
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _authSubscription.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = _session;
+    if (session == null) return const LoginPage();
+
+    final user = session.user;
+    if (!data.sudahOnboarding(user.id)) {
+      final rawNama = user.userMetadata?['nama'];
+      final namaAkun = (rawNama is String && rawNama
+          .trim()
+          .isNotEmpty) ? rawNama.trim() : 'Ayah/Bunda';
+      return OnboardingPage(
+        namaAkun: namaAkun,
+        initialNama: data.nama == 'Siti Aisyah' ? '' : data.nama,
+        initialLahir: data.lahir,
+        initialAlergi: data.alergi,
+        onSelesai: (hasil) {
+          setState(() {
+            data.selesaikanOnboarding(
+              user.id,
+              namaAnak: hasil.nama,
+              tglLahir: hasil.lahir,
+              daftarAlergi: hasil.alergi,
+            );
+          });
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                    'Profil ${hasil.nama} siap! Selamat memantau MPASI.'),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: hijauTua,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            );
         },
       );
+    }
+
+    return const Utama();
+  }
 }
