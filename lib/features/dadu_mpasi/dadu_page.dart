@@ -4,6 +4,7 @@ import '../../core/data.dart';
 import '../../core/tema.dart';
 import '../dashboard/beranda_page.dart' show f, kotak, ikon;
 import 'dadu_engine.dart';
+import 'gizi_dialog.dart';
 
 const _gtmOpsi = [
   ('all', 'Semua Kondisi', Icons.layers_outlined),
@@ -134,6 +135,14 @@ class _DaduPageState extends State<DaduPage> {
             Text('Cara Pembuatan:', style: f(11, FontWeight.w700)),
             Text(r.cara, style: f(12, FontWeight.w500, abu)),
           ]),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => bukaGizi(context, r),
+            icon: const Icon(Icons.monitor_heart_outlined, size: 16, color: hijau),
+            label: Text('Lihat info gizi bahan', style: f(12, FontWeight.w700, hijau)),
+          ),
         ),
         Text('Pilih Waktu Makan:', style: f(11.5, FontWeight.w700)),
         const SizedBox(height: 8),
