@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
+import '../../core/auth_service.dart';
 import '../../core/data.dart';
 import '../../core/notifikasi.dart';
 import '../../core/tema.dart';
@@ -151,7 +152,7 @@ class BerandaPage extends StatelessWidget {
     if (yakin != true || !context.mounted) return;
 
     try {
-      await Supabase.instance.client.auth.signOut();
+      await AuthService.keluar();
     } on AuthException catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
@@ -185,10 +186,8 @@ class BerandaPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = Supabase.instance.client.auth.currentUser;
-    final rawNama = user?.userMetadata?['nama'];
-    final namaAkun = (rawNama is String && rawNama.trim().isNotEmpty) ? rawNama.trim() : 'Ayah/Bunda';
-    final emailAkun = user?.email ?? '';
+    final namaAkun = AuthService.namaPanggilan;
+    final emailAkun = AuthService.email;
 
     final hari = data.pada(DateTime.now());
     final mpasi = hari.where((j) => !j.menu.startsWith('Vitamin')).firstOrNull;

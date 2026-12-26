@@ -157,29 +157,3 @@ class AppData extends ChangeNotifier {
 }
 
 final data = AppData();
-
-Widget kartu(Widget isi, [Color warna = Colors.white]) => Card(
-      color: warna,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(padding: const EdgeInsets.all(16), child: isi),
-    );
-
-Widget judul(String t) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(t, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-    );
-
-Future<String?> tanya(BuildContext context, String t) {
-  var teks = '';
-  return showDialog<String>(
-    context: context,
-    builder: (c) => AlertDialog(
-      title: Text(t),
-      content: TextField(autofocus: true, onChanged: (v) => teks = v),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Batal')),
-        FilledButton(onPressed: () => Navigator.pop(c, teks.trim()), child: const Text('Simpan')),
-      ],
-    ),
-  );
-}
