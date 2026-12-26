@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/data.dart';
+import '../../core/notifikasi.dart';
 import '../../core/tema.dart';
 
 TextStyle f(double s, [FontWeight w = FontWeight.w500, Color c = tinta]) =>
@@ -114,6 +115,7 @@ class BerandaPage extends StatelessWidget {
       children: [
         for (final j in data.pada(DateTime.now()))
           ListTile(title: Text(j.menu, style: f(13, FontWeight.w700)), subtitle: Text('${j.jam} WIB', style: f(12))),
+        TextButton(onPressed: Notifikasi.tes, child: Text('Tes notifikasi', style: f(13, FontWeight.w700, hijau))),
       ],
     ),
   );
