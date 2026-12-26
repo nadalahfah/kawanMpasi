@@ -126,7 +126,7 @@ class _RegisterPageState extends State<RegisterPage> {
           'Akun berhasil dibuat! Cek email kamu untuk konfirmasi sebelum masuk.',
         );
       } else {
-        _tampilkanPesan('Akun berhasil dibuat! Silakan masuk sekarang.');
+        _tampilkanPesan('Akun berhasil dibuat!');
       }
 
       if (widget.onMasukTap != null || Navigator.canPop(context)) {
