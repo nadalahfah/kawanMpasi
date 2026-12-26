@@ -28,7 +28,8 @@ class DaduPage extends StatefulWidget {
 
 class _DaduPageState extends State<DaduPage> {
   String _usia = data.umurBulan >= 12 ? '12+' : (data.umurBulan >= 9 ? '9-11' : '6-8');
-  final _alergi = <String>{}, _stok = <String>{};
+  final _alergi = {...data.alergi};
+  final _stok = <String>{};
   String _gtm = 'all', _waktu = 'Pagi';
   Resep? _hasil;
   bool _sudah = false;
@@ -44,6 +45,10 @@ class _DaduPageState extends State<DaduPage> {
   void _balik(Set<String> s, String k) => _ubah(() => s.contains(k) ? s.remove(k) : s.add(k));
 
   void _kocok() {
+    if (data.umurBulan < 6) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Menu MPASI tersedia mulai usia 6 bulan')));
+      return;
+    }
     var c = cariMenu(_usia, _alergi, _gtm, _stok);
     if (c.length > 1) c = c.where((r) => r != _hasil).toList();
     final acak = Random();
@@ -53,6 +58,7 @@ class _DaduPageState extends State<DaduPage> {
       _ry += 360 + 90 * acak.nextInt(4);
       _hasil = c.isEmpty ? null : c[acak.nextInt(c.length)];
     });
+    if (_hasil != null) data.catat(_hasil!.nama, _usia, _gtm, _alergi, _stok);
   }
 
   Widget _kartu(Widget isi) => Container(
