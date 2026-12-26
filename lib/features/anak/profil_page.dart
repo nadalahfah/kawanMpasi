@@ -52,7 +52,11 @@ class _ProfilPageState extends State<ProfilPage> {
     );
     if (ok != true || !mounted) return;
     final v = double.tryParse(teks.replaceAll(',', '.'));
-    if (v == null || v <= 0) return _toast('Masukkan angka yang valid');
+    // Batas wajar untuk mencegah salah ketik, bukan penilaian gizi.
+    final (min, maks) = const [(1, 30), (30, 130), (25, 60)][j];
+    if (v == null || v < min || v > maks) {
+      return _toast('${jenisUkur[j]} harus antara $min dan $maks ${j == 0 ? 'kg' : 'cm'}');
+    }
     data.ubah(() => data.ukur.add(Ukur(j, DateTime.now(), v)));
   }
 
@@ -178,8 +182,9 @@ class _ProfilPageState extends State<ProfilPage> {
         icon: const Icon(Icons.save_outlined, size: 16),
         label: const Text('Simpan Perubahan'),
         onPressed: () {
+          if (_nama.text.trim().length < 2) return _toast('Nama minimal 2 huruf');
           data.ubah(() {
-            if (_nama.text.trim().isNotEmpty) data.nama = _nama.text.trim();
+            data.nama = _nama.text.trim();
             data.lahir = _lahir;
           });
           _toast('Profil berhasil diperbarui');

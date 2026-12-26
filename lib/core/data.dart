@@ -20,8 +20,8 @@ class Ukur {
 
 class Jadwal {
   final DateTime tanggal;
-  final String jam, menu, kat, resep;
-  bool selesai = false, tersimpan = false;
+  String jam, menu, kat, resep;
+  bool selesai = false, tersimpan = false, diubah = false;
   String? id;
   Jadwal(this.tanggal, this.jam, this.menu, {this.kat = 'MPASI', this.resep = ''});
 }
@@ -108,8 +108,11 @@ class AppData extends ChangeNotifier {
         }).select('id').single();
         j.id = r['id'];
         _idJadwal.add(j.id!);
-      } else if (selesai != j.tersimpan) {
-        await db.from('schedules').update({'selesai': selesai}).eq('id', j.id!);
+      } else if (j.diubah || selesai != j.tersimpan) {
+        j.diubah = false;
+        await db.from('schedules').update({
+          'jam': _jam(j.jam), 'kategori': j.kat, 'menu': j.menu, 'catatan': j.resep, 'selesai': selesai,
+        }).eq('id', j.id!);
       }
       j.tersimpan = selesai;
     }
