@@ -76,6 +76,21 @@ class AppData extends ChangeNotifier {
     return true;
   }
 
+  /// Menyimpan data anak pertama dari onboarding.
+  Future<void> simpanAnak(String namaAnak, DateTime tglLahir, Set<String> daftarAlergi) async {
+    final user = db.auth.currentUser!;
+    await db.from('profiles').upsert({'id': user.id, 'nama': user.userMetadata?['nama'] ?? user.email ?? 'Pengguna'});
+    final anak = await db.from('children').insert({'nama': namaAnak.trim(), 'tanggal_lahir': hari(tglLahir)}).select('id').single();
+    if (daftarAlergi.isEmpty) return;
+    try {
+      await db.from('child_allergies').insert([for (final a in daftarAlergi) {'child_id': anak['id'], 'alergen': a}]);
+    } catch (_) {
+      // Jangan sampai anak tersimpan tanpa alerginya.
+      await db.from('children').delete().eq('id', anak['id']);
+      rethrow;
+    }
+  }
+
   String _jam(String t) {
     final m = RegExp(r'^([01]?\d|2[0-3])[.:]([0-5]\d)$').firstMatch(t.trim());
     return m == null ? '08:00' : '${m[1]!.padLeft(2, '0')}:${m[2]}';
