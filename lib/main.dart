@@ -5,6 +5,7 @@ import 'features/anak/profil_page.dart';
 import 'features/dadu_mpasi/dadu_page.dart';
 import 'features/dashboard/beranda_page.dart';
 import 'features/jadwal/jadwal_page.dart';
+import 'features/onboarding/onboarding_page.dart';
 import 'dart:async';
 import 'features/auth/login_page.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
